@@ -39,7 +39,8 @@ Makefile
 **/CMakeFiles
 .cache
 .vs
-.vscode
+.vscode/*
+!.vscode/launch.json
 .cursor
 CMakePresets.json
 scratch/

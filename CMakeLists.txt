@@ -84,6 +84,18 @@ else()
         GIT_TAG main)
 endif()
 
+# The coroutine backtrace scripts for GDB and LLDB are part of TooManyCooks. Where that is
+# depends on TMC_AS_SUBMODULE (and on CPM_SOURCE_CACHE), and .vscode/launch.json cannot ask
+# CMake for it. So copy them to a fixed place in the build directory, which it can find.
+foreach(tmc_debug_script tmc_backtrace_gdb.py tmc_backtrace_lldb.py)
+    if(EXISTS "${TooManyCooks_SOURCE_DIR}/debug/${tmc_debug_script}")
+        configure_file(
+            "${TooManyCooks_SOURCE_DIR}/debug/${tmc_debug_script}"
+            "${CMAKE_BINARY_DIR}/tmc_debug/${tmc_debug_script}"
+            COPYONLY)
+    endif()
+endforeach()
+
 # Since each new coroutine requires an allocation,
 # they are sensitive to allocator performance.
 # Any of tcmalloc, mimalloc, or jemalloc provide
