@@ -173,6 +173,18 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         "-Wno-exit-time-destructors"
     )
 
+    # Only Windows is affected. (AppleClang also uses a different version numbering scheme.)
+    if(WIN32 AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "21.0")
+        add_definitions(
+
+            # TODO: fix this in a followup PR
+            # This is a real problem, however it only occurs in a specific scenario.
+            # It prevents TMC being used in multiple DLLs within the same program, on Windows only.
+            # This problem does not occur when using static linking, or when using TMC_WINDOWS_DLL.
+            "-Wno-unique-object-duplication"
+        )
+    endif()
+
     if(CMAKE_CXX_COMPILER_ID MATCHES "AppleClang")
         add_definitions(
 
@@ -213,6 +225,12 @@ if(WIN32)
     )
     target_link_libraries(tmc_dll PRIVATE TooManyCooks::TooManyCooks)
     target_compile_definitions(tmc_dll PRIVATE TMC_WINDOWS_DLL)
+
+    # TMC_WINDOWS_DLL mode must not have any objects that could be duplicated across DLLs,
+    # so re-enable the warning that was disabled above for this target.
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "21.0")
+        target_compile_options(tmc_dll PRIVATE "-Wunique-object-duplication")
+    endif()
 
     if(TMC_USE_HWLOC)
         add_custom_command(TARGET tmc_dll POST_BUILD
