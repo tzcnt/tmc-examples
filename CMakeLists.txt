@@ -177,10 +177,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     if(WIN32 AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "21.0")
         add_definitions(
 
-            # TODO: fix this in a followup PR
-            # This is a real problem, however it only occurs in a specific scenario.
-            # It prevents TMC being used in multiple DLLs within the same program, on Windows only.
-            # This problem does not occur when using static linking, or when using TMC_WINDOWS_DLL.
+            # In header-only mode, each DLL / executable that uses TMC gets its own copy of the
+            # library's global state. This warning exists to make users aware of that.
+            # It is safe to disable here because each example is a single executable.
+            # Programs that need to share TMC across DLLs should build with TMC_WINDOWS_DLL,
+            # which does not produce this warning - see the tmc_dll target below.
             "-Wno-unique-object-duplication"
         )
     endif()
