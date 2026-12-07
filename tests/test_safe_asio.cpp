@@ -163,8 +163,15 @@ TEST_F(CATEGORY, timer_cancel_count) {
   }());
 }
 
+// The accept results below are bound to a named variable first, rather than
+// `auto [ec, sock] = co_await Acc.async_accept();`. GCC 15 miscompiles tuple-like
+// structured bindings in coroutines when the tuple has a non-trivial destructor (as a
+// socket does): the destructor can be skipped, or run on an object that was never
+// constructed. It sometimes reports this as -Wmaybe-uninitialized.
+// Binding by reference to a named result avoids the problem.
 static tmc::task<void> echo_server(safe_acceptor& Acc) {
-  auto [ec, sock] = co_await Acc.async_accept();
+  auto accepted = co_await Acc.async_accept();
+  auto& [ec, sock] = accepted;
   EXPECT_FALSE(ec);
   safe_socket safe{std::move(sock)};
   char buf[5]{};
@@ -225,7 +232,8 @@ static tmc::task<void> moved_echo_server(safe_socket Safe) {
 }
 
 static tmc::task<void> move_server(safe_acceptor& Acc) {
-  auto [ec, sock] = co_await Acc.async_accept();
+  auto accepted = co_await Acc.async_accept();
+  auto& [ec, sock] = accepted;
   EXPECT_FALSE(ec);
   safe_socket safe{std::move(sock)};
   // Explicit local move-construction: transfers the socket + tiny_mutex.
@@ -253,7 +261,8 @@ static constexpr std::size_t BIG_SIZE = 2 * 1024 * 1024;
 static char big_pattern(std::size_t I) { return static_cast<char>(I * 31u); }
 
 static tmc::task<void> big_server(safe_acceptor& Acc) {
-  auto [ec, sock] = co_await Acc.async_accept();
+  auto accepted = co_await Acc.async_accept();
+  auto& [ec, sock] = accepted;
   EXPECT_FALSE(ec);
   safe_socket safe{std::move(sock)};
   std::vector<char> data(BIG_SIZE);
@@ -309,7 +318,8 @@ TEST_F(CATEGORY, socket_large_transfer_multibuffer) {
 }
 
 static tmc::task<void> eof_server(safe_acceptor& Acc) {
-  auto [ec, sock] = co_await Acc.async_accept();
+  auto accepted = co_await Acc.async_accept();
+  auto& [ec, sock] = accepted;
   EXPECT_FALSE(ec);
   safe_socket safe{std::move(sock)};
   char buf[10]{};
@@ -369,7 +379,8 @@ TEST_F(CATEGORY, socket_shutdown_during_read) {
       safe_socket client{make_socket()};
       auto [cec] = co_await client.async_connect(ep);
       EXPECT_FALSE(cec);
-      auto [aec, ssock] = co_await acc.async_accept();
+      auto accepted = co_await acc.async_accept();
+      auto& [aec, ssock] = accepted;
       EXPECT_FALSE(aec);
       safe_socket server{std::move(ssock)};
       co_await tmc::spawn_tuple(pending_reader(server), concurrent_closer(server));
@@ -382,7 +393,8 @@ TEST_F(CATEGORY, socket_shutdown_during_read) {
 }
 
 static tmc::task<void> accept_expect_abort(safe_acceptor& Acc, std::atomic<bool>& Done) {
-  auto [aec, sock] = co_await Acc.async_accept();
+  auto accepted = co_await Acc.async_accept();
+  auto& [aec, sock] = accepted;
   Done.store(true, std::memory_order_relaxed);
   EXPECT_EQ(aec, asio_ns::error::operation_aborted);
   (void)sock;
@@ -441,7 +453,8 @@ TEST_F(CATEGORY, socket_cancel_pending_read) {
     safe_socket client{make_socket()};
     auto [cec] = co_await client.async_connect(ep);
     EXPECT_FALSE(cec);
-    auto [aec, ssock] = co_await acc.async_accept();
+    auto accepted = co_await acc.async_accept();
+    auto& [aec, ssock] = accepted;
     EXPECT_FALSE(aec);
     safe_socket server{std::move(ssock)};
     std::atomic<bool> done{false};
@@ -478,7 +491,8 @@ TEST_F(CATEGORY, timer_accessors) {
 }
 
 static tmc::task<void> accessors_server(safe_acceptor& Acc) {
-  auto [aec, sock, peer] = co_await Acc.async_accept_endpoint();
+  auto accepted = co_await Acc.async_accept_endpoint();
+  auto& [aec, sock, peer] = accepted;
   EXPECT_FALSE(aec);
   EXPECT_TRUE(peer.address().is_loopback());
   safe_socket safe{std::move(sock)};
