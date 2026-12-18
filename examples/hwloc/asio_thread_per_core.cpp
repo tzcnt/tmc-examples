@@ -104,7 +104,11 @@ static tmc::task<void> accept(tmc::ex_asio& ex, uint16_t Port) {
 
   auto handlers = tmc::fork_group();
   while (true) {
-    auto [error, sock] = co_await acceptor.async_accept(tmc::aw_asio);
+    // Not `auto [error, sock] = co_await ...`: GCC 15 miscompiles tuple-like
+    // structured bindings in coroutines (the destructor can be skipped), so
+    // bind a named result instead.
+    auto result = co_await acceptor.async_accept(tmc::aw_asio);
+    auto& [error, sock] = result;
     if (error) {
       break;
     }

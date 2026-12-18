@@ -139,7 +139,11 @@ static tmc::task<void> accept(uint16_t Port) {
   asio::basic_socket_acceptor<asio::ip::tcp, asio::io_context::executor_type>
     acceptor(tmc::asio_executor(), {tcp::v4(), Port});
   while (true) {
-    auto [error, sock] = co_await acceptor.async_accept(tmc::aw_asio);
+    // Not `auto [error, sock] = co_await ...`: GCC 15 miscompiles tuple-like
+    // structured bindings in coroutines (the destructor can be skipped), so
+    // bind a named result instead.
+    auto result = co_await acceptor.async_accept(tmc::aw_asio);
+    auto& [error, sock] = result;
     if (error) {
       break;
     }
