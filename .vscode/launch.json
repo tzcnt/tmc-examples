@@ -1,0 +1,55 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "lldb-dap",
+      "request": "launch",
+      "name": "(LLDB DAP) Launch current CMake target",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "env": [
+        "PATH=$PATH:${command:cmake.launchTargetDirectory}",
+      ],
+      "preRunCommands": [
+        // Load the TMC coroutine async backtrace script for LLDB
+        // (CMakeLists.txt copies it from TooManyCooks/debug to the build directory)
+        // Requires LLDB 22 or newer
+        "command script import ${command:cmake.buildDirectory}/tmc_debug/tmc_backtrace_lldb.py"
+      ]
+    },
+    {
+      "type": "cppdbg",
+      "name": "(GDB) Launch current CMake target",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "$PATH:${command:cmake.launchTargetDirectory}"
+        }
+      ],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Enable frame filters for MI mode",
+          "text": "-enable-frame-filters",
+          "ignoreFailures": true
+        }
+      ],
+      // Load the TMC coroutine async backtrace script for GDB
+      // (CMakeLists.txt copies it from TooManyCooks/debug to the build directory)
+      // Requires VSCode C/C++ Extension 1.35.6 or newer
+      "miDebuggerArgs": "-x ${command:cmake.buildDirectory}/tmc_debug/tmc_backtrace_gdb.py",
+    }
+  ]
+}
